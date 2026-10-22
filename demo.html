@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glass Name Remember — Phone Demo (no glasses required)</title>
+<meta name="description" content="Phone-browser demo of the Glass Name Remember HUD. Simulated detection, no glasses hardware needed.">
+<style>
+:root{--accent:#00D4AA;--bg:#000;--text:#F8FAFC;--text2:#94A3B8;--radius:8px}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#111;color:var(--text);font-family:system-ui,-apple-system,sans-serif;min-height:100%}
+body{display:flex;flex-direction:column;align-items:center;padding:14px;gap:10px}
+h1{font-size:15px;color:var(--accent);text-align:center}
+.sub{font-size:11px;color:var(--text2);text-align:center;max-width:380px}
+/* HUD frame: 600x600 design scaled to fit the phone width via aspect-ratio box */
+#hud-wrap{width:100%;max-width:420px;aspect-ratio:1/1;position:relative;background:#000;border-radius:16px;overflow:hidden;border:1px solid #222;box-shadow:0 8px 30px #0008}
+#hud-scene{position:absolute;inset:0;background:linear-gradient(135deg,#0a0a0a,#131313 60%,#0a0a0a);display:flex;align-items:center;justify-content:center}
+#hud-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#hud-placeholder{font-size:11px;color:#555;text-align:center;padding:20px}
+#overlay{position:absolute;inset:0;pointer-events:none}
+.name-tag{position:absolute;background:#000000dd;border:1px solid var(--accent);border-radius:6px;padding:4px 8px;font-size:11px;min-width:92px;max-width:150px;box-shadow:0 2px 8px #0008;transform:translate(-50%,-100%);transition:left .6s ease,top .6s ease}
+.name-tag .face-box{position:absolute;inset:-100% -10% 100% -10%}
+.name-tag{overflow-wrap:anywhere;max-height:70px;overflow:auto}
+.name-tag .nm{font-weight:700;color:var(--accent);font-size:12px}
+.name-tag .mt{font-size:9px;color:#ccc;opacity:.9}
+.name-tag .nt{font-size:9px;opacity:.75;margin-top:1px;line-height:1.2}
+.face-rect{position:absolute;border:2px solid var(--accent);border-radius:4px;transition:left .6s ease,top .6s ease,width .6s ease,height .6s ease}
+.topbar{position:absolute;top:0;left:0;right:0;height:13%;background:#000000ee;display:flex;align-items:center;padding:0 3%;z-index:20;font-size:3vw}
+#hud-wrap .topbar{font-size:12px}
+.topbar .title{font-weight:700;color:var(--accent);margin-right:8px}
+.topbar .count{opacity:.6;margin-left:auto;font-size:10px}
+.toolbar{position:absolute;bottom:0;left:0;right:0;height:16%;background:#000000ee;display:flex;align-items:center;justify-content:space-around;padding:0 2%;z-index:20;border-top:1px solid #222}
+.tool-btn{min-width:0;flex:1;min-height:44px;background:#1a1a1a;color:#fff;border:1px solid #333;padding:4px 2px;border-radius:6px;font-size:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tool-btn:active,.tool-btn.active{background:var(--accent);color:#000}
+.status-line{position:absolute;bottom:18%;left:3%;font-size:10px;opacity:.6;z-index:15}
+#panel{width:100%;max-width:420px;background:#161616;border:1px solid #222;border-radius:12px;padding:12px;font-size:12px;display:none}
+#panel.active{display:block}
+#panel h2{font-size:13px;color:var(--accent);margin-bottom:8px}
+#panel input,#panel textarea{width:100%;background:#1a1a1a;border:1px solid #333;color:#fff;padding:8px;border-radius:6px;font-size:16px;margin-bottom:8px}
+#panel .row{display:flex;gap:8px}
+.btn{background:var(--accent);color:#000;border:none;padding:9px 14px;border-radius:6px;font-weight:600;cursor:pointer;font-size:12px;flex:1}
+.btn.secondary{background:#222;color:#fff;border:1px solid #444}
+#db-list{max-height:220px;overflow:auto;margin-bottom:8px}
+.db-item{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #222;font-size:11px}
+.db-item .dot{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0}
+#note{font-size:10px;color:var(--text2);text-align:center;max-width:380px}
+.pill{display:inline-block;background:#1a1a1a;border:1px solid #333;border-radius:20px;padding:3px 9px;font-size:10px;margin:2px}
+</style>
+</head>
+<body>
+<h1>Glass Name Remember — Phone Demo</h1>
+<p class="sub">Simulates the 600x600 glasses HUD on your phone. No camera or glasses required —
+use the buttons below to stand in for voice, gesture and temple-tap inputs on real hardware.</p>
+
+<div id="hud-wrap">
+  <div id="hud-scene">
+    <div id="hud-placeholder">Simulated scene<br>(tap "Camera" below for a live optional preview)</div>
+  </div>
+  <video id="hud-video" autoplay playsinline muted></video>
+  <div id="overlay"></div>
+
+  <div class="topbar">
+    <span class="title">NAME REMEMBER</span>
+    <span class="count" id="profile-count">0 saved</span>
+  </div>
+
+  <div class="status-line" id="status-line">Tap "Scan" to simulate a face detection</div>
+
+  <div class="toolbar">
+    <button class="tool-btn" id="btn-scan" onclick="simulateScan()">👁<br>Scan</button>
+    <button class="tool-btn" id="btn-voice" onclick="simulateVoice()">🎤<br>Voice</button>
+    <button class="tool-btn" id="btn-tap" onclick="simulateTempleTap()">👆<br>Temple-tap</button>
+    <button class="tool-btn" id="btn-cam" onclick="toggleCamera()">📷<br>Camera</button>
+    <button class="tool-btn" onclick="showPanel('db')">📋<br>DB</button>
+  </div>
+</div>
+
+<div id="panel">
+  <div id="panel-add">
+    <h2>Add Person (simulated capture)</h2>
+    <input id="p-name" placeholder="Name">
+    <textarea id="p-notes" rows="2" placeholder="Notes / context"></textarea>
+    <input id="p-where" placeholder="Where we met">
+    <div class="row">
+      <button class="btn" onclick="saveProfile()">Save</button>
+      <button class="btn secondary" onclick="hidePanel()">Cancel</button>
+    </div>
+  </div>
+  <div id="panel-db" style="display:none">
+    <h2>People Database</h2>
+    <div id="db-list"></div>
+    <div class="row">
+      <button class="btn secondary" onclick="exportDB()">Export JSON</button>
+      <button class="btn secondary" onclick="hidePanel()">Close</button>
+    </div>
+  </div>
+</div>
+
+<p id="note" class="note">
+  <span class="pill">getUserMedia: <span id="cam-support">checking…</span></span>
+  <span class="pill">Web Speech: <span id="speech-support">checking…</span></span>
+  <span class="pill">Served over: <span id="proto"></span></span>
+</p>
+<p class="sub">This demo is a draft for internal testing only. Face "recognition" here is
+simulated with sample data — matching logic (euclidean distance / confidence / threshold)
+is the same tested module used by the full app (<code>face-utils.js</code>).</p>
+
+<script src="face-utils.js"></script>
+<script>
+const FU = window.FaceUtils;
+const STORE_KEY = 'gnr_demo_profiles';
+
+// Sample "known" descriptors (not real face data) just to exercise FaceUtils end to end.
+const SAMPLE_PEOPLE = [
+  { id: 's1', name: 'Alex Rivera', notes: 'Met at the XR meetup, works on haptics', metWhere: 'XR Meetup', descriptor: [0.1,0.2,0.3,0.4] },
+  { id: 's2', name: 'Jordan Lee', notes: 'Gym regular, training for a 10k', metWhere: 'Gym', descriptor: [0.5,0.1,0.2,0.9] }
+];
+const SCAN_DESCRIPTOR_NEAR_S1 = [0.11,0.19,0.31,0.42];
+
+let profiles = loadProfiles();
+let overlayEl, statusEl, countEl;
+let cameraOn = false;
+let stream = null;
+
+function loadProfiles() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+    return Array.isArray(data) ? data.filter(p => p && typeof p.name === 'string' && typeof p.notes === 'string' && typeof p.metWhere === 'string') : [];
+  }
+  catch (e) { return []; }
+}
+function persistProfiles(next) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(next)); return true; }
+  catch (e) { statusEl.textContent = 'Could not save locally. Export your profiles or free storage, then try again.'; return false; }
+}
+function updateCount() { countEl.textContent = profiles.length + ' saved'; }
+
+function renderTag(x, y, w, h, name, meta, notes, confidence) {
+  overlayEl.innerHTML = '';
+  const rect = document.createElement('div');
+  rect.className = 'face-rect';
+  rect.style.left = x + '%'; rect.style.top = y + '%';
+  rect.style.width = w + '%'; rect.style.height = h + '%';
+  overlayEl.appendChild(rect);
+
+  const tag = document.createElement('div');
+  tag.className = 'name-tag';
+  tag.style.left = (x + w / 2) + '%';
+  tag.style.top = y + '%';
+  name = FU.escapeHTML(name); meta = FU.escapeHTML(meta); notes = FU.escapeHTML(notes);
+  tag.innerHTML = '<div class="nm">' + name + (confidence != null ? ' (' + confidence + '%)' : '') + '</div>' +
+    (meta ? '<div class="mt">' + meta + '</div>' : '') +
+    (notes ? '<div class="nt">' + notes + '</div>' : '');
+  overlayEl.appendChild(tag);
+}
+
+function simulateScan() {
+  // Pick a random known sample person and run it through the real matching module.
+  const target = SAMPLE_PEOPLE[Math.floor(Math.random() * SAMPLE_PEOPLE.length)];
+  const dist = FU.euclideanDistance(SCAN_DESCRIPTOR_NEAR_S1, target.descriptor);
+  const match = FU.isMatch(dist, FU.DEFAULT_THRESHOLD);
+  const confidence = FU.matchConfidence(dist);
+  const x = 20 + Math.random() * 30, y = 25 + Math.random() * 20;
+
+  if (match) {
+    renderTag(x, y, 28, 28, target.name, target.metWhere, target.notes, confidence);
+    statusEl.textContent = 'Matched: ' + target.name + ' (' + confidence + '% confidence)';
+  } else {
+    renderTag(x, y, 28, 28, 'Unknown face', '', 'Tap "Temple-tap" to add this person', null);
+    statusEl.textContent = 'No match above threshold — simulated unknown face';
+  }
+}
+
+function simulateTempleTap() {
+  statusEl.textContent = 'Temple-tap: opening Add Person (stands in for a physical gesture on glasses)';
+  showPanel('add');
+}
+
+function simulateVoice() {
+  statusEl.textContent = 'Simulated voice input. Type the name to continue.';
+  showPanel('add');
+}
+
+async function toggleCamera() {
+  const video = document.getElementById('hud-video');
+  const scene = document.getElementById('hud-scene');
+  const btn = document.getElementById('btn-cam');
+  if (cameraOn) {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    video.style.display = 'none';
+    scene.style.display = 'flex';
+    cameraOn = false;
+    btn.classList.remove('active');
+    statusEl.textContent = 'Camera stopped — back to simulated scene';
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    statusEl.textContent = 'Camera not available (needs HTTPS or localhost) — using simulated scene';
+    return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    video.srcObject = stream;
+    video.style.display = 'block';
+    scene.style.display = 'none';
+    cameraOn = true;
+    btn.classList.add('active');
+    statusEl.textContent = 'Live camera preview on — face boxes above are still simulated';
+  } catch (e) {
+    statusEl.textContent = 'Camera permission denied or unavailable — using simulated scene';
+  }
+}
+
+function showPanel(which) {
+  document.getElementById('panel').classList.add('active');
+  document.getElementById('panel-add').style.display = which === 'add' ? 'block' : 'none';
+  document.getElementById('panel-db').style.display = which === 'db' ? 'block' : 'none';
+  if (which === 'db') renderDB();
+}
+function hidePanel() { document.getElementById('panel').classList.remove('active'); }
+
+function saveProfile() {
+  const name = document.getElementById('p-name').value.trim();
+  if (!name) { statusEl.textContent = 'Enter a name before saving'; return; }
+  const next = profiles.concat({
+    id: 'p' + Date.now(),
+    name,
+    notes: document.getElementById('p-notes').value.trim(),
+    metWhere: document.getElementById('p-where').value.trim(),
+    added: new Date().toISOString()
+  });
+  if (!persistProfiles(next)) return;
+  profiles = next;
+  updateCount();
+  document.getElementById('p-name').value = '';
+  document.getElementById('p-notes').value = '';
+  document.getElementById('p-where').value = '';
+  statusEl.textContent = 'Saved locally (demo storage) — ' + profiles.length + ' total';
+  hidePanel();
+}
+
+function renderDB() {
+  const list = document.getElementById('db-list');
+  list.innerHTML = '';
+  if (!profiles.length) { list.innerHTML = '<div style="opacity:.5">No one saved yet. Try Temple-tap or Voice.</div>'; return; }
+  profiles.forEach(profile => {
+    const p = { name: FU.escapeHTML(profile.name), metWhere: FU.escapeHTML(profile.metWhere), notes: FU.escapeHTML(profile.notes) };
+    const row = document.createElement('div');
+    row.className = 'db-item';
+    row.innerHTML = '<div class="dot">' + FU.escapeHTML(profile.name.charAt(0).toUpperCase()) + '</div>' +
+      '<div><b>' + p.name + '</b><br><span style="opacity:.7">' + (p.metWhere || '') + ' — ' + (p.notes || '') + '</span></div>';
+    list.appendChild(row);
+  });
+}
+
+function exportDB() {
+  const blob = new Blob([JSON.stringify(profiles, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'glass-name-remember-demo-export.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function init() {
+  overlayEl = document.getElementById('overlay');
+  statusEl = document.getElementById('status-line');
+  countEl = document.getElementById('profile-count');
+  updateCount();
+
+  document.getElementById('cam-support').textContent =
+    (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? 'available' : 'not available';
+  document.getElementById('speech-support').textContent =
+    ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) ? 'available' : 'not available';
+  document.getElementById('proto').textContent = location.protocol.replace(':', '');
+}
+init();
+</script>
+</body>
+</html>

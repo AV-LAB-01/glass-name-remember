@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="mrbd-web-app-capable" content="yes">
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0985K3ZXDR"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0985K3ZXDR');</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=600,height=600,initial-scale=1">
+<title>Glass Name Remember — HUD Face Tags</title>
+<meta name="description" content="Real-time face recognition name tags with context notes for Meta Ray-Ban 600x600 HUD. Private on-device matching.">
+<meta property="og:title" content="Glass Name Remember — Face Recognition Name Tags">
+<meta property="og:description" content="Live camera + face-api matching shows names + notes on your smart glasses HUD. 10 free, then $0.99/mo.">
+<meta property="og:image" content="https://aeternusvita.io/og/glass-name-remember.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#F43F5E">
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+:root{--accent:#F43F5E;--bg:#0F172A;--surface:#1E293B;--text:#F8FAFC;--text2:#94A3B8;--danger:#EF4444;--radius:8px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:600px;height:600px;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;overflow:hidden;font-size:14px}
+#hud{position:relative;width:600px;height:600px;background:#000}
+video,canvas{position:absolute;top:0;left:0;width:600px;height:450px;object-fit:cover}
+#overlay{position:absolute;top:0;left:0;width:600px;height:450px;pointer-events:none;z-index:10}
+.name-tag{position:absolute;pointer-events:auto;background:#000000dd;border:1px solid var(--accent);border-radius:6px;padding:4px 8px;font-size:12px;min-width:110px;max-width:160px;box-shadow:0 2px 8px #0008;transform:translate(-50%,-100%)}
+.name-tag .name{font-weight:700;color:var(--accent);font-size:13px}
+.name-tag .meta{font-size:10px;color:#ccc;opacity:.9;margin-top:1px}
+.name-tag .notes{font-size:10px;opacity:.75;margin-top:2px;line-height:1.2}
+.topbar{position:absolute;top:0;left:0;right:0;height:42px;background:#000000ee;display:flex;align-items:center;padding:0 12px;z-index:20;font-size:13px}
+.topbar .title{font-weight:700;color:var(--accent);margin-right:8px}
+.topbar .count{opacity:.6;margin-left:auto;font-size:11px}
+.toolbar{position:absolute;bottom:0;left:0;right:0;height:64px;background:#000000ee;display:flex;align-items:center;justify-content:space-around;padding:0 8px;z-index:20;border-top:1px solid #222}
+.tool-btn{background:#1a1a1a;color:#fff;border:1px solid #333;padding:6px 14px;border-radius:6px;font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tool-btn:active{background:var(--accent);color:#000}
+.modal{position:absolute;inset:0;background:#000000f2;z-index:30;display:none;flex-direction:column;padding:16px}
+.modal.active{display:flex}
+.modal h2{color:var(--accent);font-size:18px;margin-bottom:12px}
+.modal input,textarea,select{width:100%;background:#1a1a1a;border:1px solid #333;color:#fff;padding:10px;border-radius:6px;font-size:14px;margin-bottom:10px}
+.modal .row{display:flex;gap:8px}
+.modal .btns{display:flex;gap:10px;margin-top:8px}
+.btn{background:var(--accent);color:#000;border:none;padding:10px 18px;border-radius:6px;font-weight:600;cursor:pointer;font-size:13px}
+.btn.secondary{background:#222;color:#fff;border:1px solid #444}
+.status{position:absolute;bottom:70px;left:12px;font-size:11px;opacity:.5;z-index:15}
+#db-list{flex:1;overflow:auto;font-size:12px}
+.db-item{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #222}
+.db-thumb{width:36px;height:36px;border-radius:4px;object-fit:cover;border:1px solid #333}
+.lang{position:absolute;top:8px;right:12px;z-index:25;font-size:10px}
+#paywall,#auth-screen{position:absolute;inset:0;background:#000000f6;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+#paywall.active,#auth-screen.active{display:flex}
+#cookie-banner{position:absolute;bottom:70px;left:12px;right:12px;background:#111;border:1px solid #222;padding:8px 12px;border-radius:6px;font-size:11px;display:none;z-index:25}
+#cookie-banner.show{display:block}
+</style>
+</head>
+<body>
+<div id="hud">
+  <video id="cam" autoplay playsinline muted></video>
+  <canvas id="draw" width="600" height="450" style="display:none"></canvas>
+  <div id="overlay"></div>
+
+  <div class="topbar">
+    <span class="title" data-i18n="app_name">Name Remember</span>
+    <span class="count" id="profile-count">0 <span data-i18n="profile_count">profiles</span></span>
+    <select id="lang-select" class="lang" onchange="switchLang(this.value)">
+      <option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option>
+      <option value="de">DE</option><option value="it">IT</option><option value="pt">PT</option>
+      <option value="ja">JA</option><option value="ko">KO</option><option value="zh">ZH</option>
+      <option value="ar">AR</option>
+    </select>
+  </div>
+
+  <div class="toolbar">
+    <button class="tool-btn" onclick="showAddModal()" data-i18n="add_person">Add</button>
+    <button class="tool-btn" onclick="quickVoiceAdd()" data-i18n="quick_voice">Voice</button>
+    <button class="tool-btn" onclick="showDB()" data-i18n="view_db">DB</button>
+    <button class="tool-btn" onclick="showSettings()" data-i18n="settings">⚙</button>
+  </div>
+
+  <div class="status" id="status" data-i18n="tagline">Never forget a name</div>
+  <a href="demo.html" style="position:absolute;bottom:70px;right:12px;z-index:25;font-size:10px;color:#00D4AA;background:#000000cc;border:1px solid #00D4AA;border-radius:6px;padding:3px 8px;text-decoration:none">No glasses? Try the phone demo</a>
+
+  <!-- Cookie -->
+  <div id="cookie-banner">
+    <span data-i18n="cookie_banner">We use cookies for auth &amp; analytics. Face data stays on your device.</span>
+    <div style="margin-top:4px">
+      <button onclick="acceptCookies()" class="btn" style="padding:2px 8px;font-size:10px" data-i18n="accept_cookies">Accept</button>
+      <button onclick="declineCookies()" style="background:none;border:none;color:#888;font-size:10px" data-i18n="decline_cookies">Decline</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Modal -->
+<div id="add-modal" class="modal">
+  <h2 data-i18n="add_new_title">Add New Person</h2>
+  <div id="thumb-preview" style="width:120px;height:90px;background:#222;border:1px solid #333;border-radius:4px;margin-bottom:8px;overflow:hidden"></div>
+  <input id="p-name" data-i18n-placeholder="name_label" placeholder="Name">
+  <button onclick="startVoiceForName()" style="margin-bottom:8px;font-size:11px;padding:4px 10px" class="btn secondary">🎤 <span data-i18n="voice_btn">Speak name</span></button>
+  <textarea id="p-notes" rows="2" data-i18n-placeholder="notes_label" placeholder="Notes / context (e.g. likes hiking)"></textarea>
+  <input id="p-where" data-i18n-placeholder="where_label" placeholder="Where we met (conference, gym...)">
+  <div class="row">
+    <button class="btn" onclick="saveProfile()" data-i18n="save_profile">Save Profile</button>
+    <button class="btn secondary" onclick="hideAddModal()" data-i18n="cancel">Cancel</button>
+  </div>
+  <div id="add-status" style="margin-top:8px;font-size:11px;opacity:.6"></div>
+</div>
+
+<!-- DB Modal -->
+<div id="db-modal" class="modal">
+  <h2 data-i18n="db_title">People Database</h2>
+  <div id="db-list"></div>
+  <div class="row" style="margin-top:12px">
+    <button class="btn secondary" onclick="exportDB()" data-i18n="export">Export JSON</button>
+    <button class="btn secondary" onclick="hideDB()" data-i18n="back">Back</button>
+  </div>
+</div>
+
+<!-- Paywall -->
+<div id="paywall">
+  <h2 data-i18n="paywall_title">Upgrade to Pro</h2>
+  <p data-i18n="paywall_desc" style="max-width:260px">Unlimited name tags, future cloud sync &amp; priority support for $0.99/mo</p>
+  <div class="price-tag" style="font-size:32px;margin:12px 0">$0.99<span style="font-size:14px">/mo</span></div>
+  <button class="btn" onclick="subscribe()" style="width:220px" data-i18n="subscribe">Subscribe $0.99/mo</button>
+  <button class="btn secondary" onclick="showApp()" style="width:220px;margin-top:8px" data-i18n="continue_free">Continue (10 total)</button>
+</div>
+
+<!-- Auth placeholder -->
+<div id="auth-screen">
+  <h2 data-i18n="app_name">Name Remember</h2>
+  <div style="opacity:.6;margin-bottom:16px">Meta Ray-Ban HUD</div>
+  <div id="auth-error" style="color:#ff4757;font-size:12px;margin-bottom:8px"></div>
+  <input type="email" id="auth-email" data-i18n-placeholder="email" placeholder="Email" style="width:240px">
+  <input type="password" id="auth-password" data-i18n-placeholder="password" placeholder="Password" style="width:240px">
+  <button class="btn" id="auth-submit" style="width:240px;margin-top:8px" data-i18n="login">Sign In</button>
+  <button onclick="googleLogin()" class="btn secondary" style="width:240px;margin-top:6px" data-i18n="google_sso">Continue with Google</button>
+  <div onclick="toggleAuthMode()" style="margin-top:10px;font-size:12px;opacity:.7;cursor:pointer">
+    <span id="auth-toggle">Don't have an account? <span data-i18n="sign_up">Sign Up</span></span>
+  </div>
+  <button onclick="devSkipAuth()" style="margin-top:20px;font-size:11px;opacity:.5;background:none;border:none;color:#666">Dev: Skip auth</button>
+</div>
+
+<script src="face-utils.js"></script>
+<script>
+const FU = window.FaceUtils;
+// ========== CONFIG (PLACEHOLDERS) ==========
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+const SUPABASE_ANON = 'YOUR_SUPABASE_ANON_KEY';
+const STRIPE_PK = 'YOUR_STRIPE_PUBLISHABLE_KEY';
+const FREE_LIMIT = 10;
+const MODEL_URL = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/weights'; // fallback; replace with local /models for prod
+const MATCH_THRESHOLD = 0.55;
+
+// ========== STATE ==========
+let supabase = null, stripe = null, currentUser = null;
+let video, overlay, statusEl, profileCountEl;
+let stream = null;
+let profiles = []; // {id, name, notes, metWhere, descriptor: number[], photo: string, added: string}
+let currentLocale = localStorage.getItem('gnr_locale') || 'en';
+let localeStrings = {};
+let saveCount = parseInt(localStorage.getItem('gnr_saveCount') || '0');
+let isPro = localStorage.getItem('gnr_isPro') === 'true';
+let modelsLoaded = false;
+let lastDetections = [];
+let isSignUp = false;
+let db = null; // IndexedDB
+
+// ========== I18N ==========
+async function loadLocale(code) {
+  try {
+    const res = await fetch(`locales/${code}.json`);
+    localeStrings = await res.json();
+    applyLocale();
+  } catch (e) {
+    if (code !== 'en') await loadLocale('en');
+  }
+}
+function applyLocale() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (localeStrings[key]) el.textContent = localeStrings[key];
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.dataset.i18nPlaceholder || el.getAttribute('data-i18n-placeholder');
+    if (localeStrings[key]) el.placeholder = localeStrings[key];
+  });
+  document.body.dir = currentLocale === 'ar' ? 'rtl' : 'ltr';
+  localStorage.setItem('gnr_locale', currentLocale);
+}
+function switchLang(code) {
+  currentLocale = code;
+  loadLocale(code);
+}
+function t(key, fallback = '') { return localeStrings[key] || fallback; }
+
+// ========== IDB ==========
+function openDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open('glass-name-remember', 1);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('profiles')) {
+        d.createObjectStore('profiles', { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = e => { db = e.target.result; res(db); };
+    req.onerror = rej;
+  });
+}
+async function loadProfiles() {
+  if (!db) await openDB();
+  return new Promise(res => {
+    const tx = db.transaction('profiles', 'readonly');
+    const store = tx.objectStore('profiles');
+    const r = store.getAll();
+    r.onsuccess = () => { profiles = r.result || []; updateCount(); res(profiles); };
+    r.onerror = () => res([]);
+  });
+}
+async function saveProfileToDB(p) {
+  if (!db) await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('profiles', 'readwrite');
+    tx.onabort = tx.onerror = () => rej(tx.error || new Error('Database write failed'));
+    tx.objectStore('profiles').put(p);
+    tx.oncomplete = () => { profiles.push(p); updateCount(); res(true); };
+  });
+}
+async function deleteProfile(id) {
+  if (!db) await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('profiles', 'readwrite');
+    tx.onabort = tx.onerror = () => rej(tx.error || new Error('Database write failed'));
+    tx.objectStore('profiles').delete(id);
+    tx.oncomplete = () => { profiles = profiles.filter(x => x.id !== id); updateCount(); res(true); };
+  });
+}
+function updateCount() {
+  if (profileCountEl) profileCountEl.innerHTML = `${profiles.length} <span data-i18n="profile_count">profiles</span>`;
+}
+
+// ========== CAMERA + FACE ==========
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
+    video.srcObject = stream;
+    statusEl.textContent = t('face_detected', 'Camera ready — detecting faces...');
+    setTimeout(runDetectionLoop, 800);
+  } catch (e) {
+    statusEl.textContent = t('camera_error', 'Camera access denied');
+    console.error(e);
+  }
+}
+
+async function loadModels() {
+  if (typeof faceapi === 'undefined') {
+    statusEl.textContent = 'face-api.js failed to load from CDN';
+    return;
+  }
+  statusEl.textContent = t('loading_models', 'Loading face models...');
+  try {
+    await Promise.all([
+      faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+      faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
+      faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+    ]);
+    modelsLoaded = true;
+    statusEl.textContent = t('tagline', 'Ready');
+  } catch (e) {
+    console.warn('Models failed from CDN, trying fallback or local', e);
+    statusEl.textContent = t('models_error', 'Face models not loaded — add person limited');
+    // Still allow camera + manual add without auto-match
+  }
+}
+
+function euclid(a, b) {
+  return FaceUtils.euclideanDistance(a, b);
+}
+
+function findBestMatch(descriptor) {
+  let best = null, bestDist = 1;
+  for (const p of profiles) {
+    if (!p.descriptor) continue;
+    const d = euclid(descriptor, p.descriptor);
+    if (d < bestDist) { bestDist = d; best = p; }
+  }
+  return (bestDist < MATCH_THRESHOLD) ? { profile: best, dist: bestDist } : null;
+}
+
+let overlayDivs = new Map();
+function clearOverlays() {
+  overlay.innerHTML = '';
+  overlayDivs.clear();
+}
+
+function renderNameTags(dets) {
+  clearOverlays();
+  const vw = 600, vh = 450;
+  dets.forEach((det, idx) => {
+    const box = det.detection.box;
+    const match = det.match;
+    const tag = document.createElement('div');
+    tag.className = 'name-tag';
+    const x = Math.min(Math.max(box.x + box.width / 2, 70), vw - 70);
+    const y = Math.max(box.y - 4, 30);
+    tag.style.left = `${x}px`;
+    tag.style.top = `${y}px`;
+
+    if (match) {
+      tag.innerHTML = `<div class="name">${FU.escapeHTML(match.profile.name)}</div>
+        <div class="meta">${t('match','Match')} ${FaceUtils.matchConfidence(match.dist)}% • ${FU.escapeHTML(match.profile.metWhere)}</div>
+        <div class="notes">${FU.escapeHTML((match.profile.notes || '').slice(0,60))}</div>`;
+      tag.style.borderColor = 'var(--accent)';
+    } else {
+      tag.innerHTML = `<div class="name">${t('unknown_face','Unknown')}</div>
+        <div class="meta">${t('face_detected','Face detected')}</div>`;
+      tag.onclick = () => showAddModal(det);
+      tag.style.borderColor = '#ffaa00';
+    }
+    overlay.appendChild(tag);
+    overlayDivs.set(idx, tag);
+  });
+}
+
+async function runDetectionLoop() {
+  if (!video || !video.videoWidth) { setTimeout(runDetectionLoop, 300); return; }
+  if (!modelsLoaded) { setTimeout(runDetectionLoop, 1200); return; }
+
+  try {
+    const dets = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
+      .withFaceLandmarks(true)
+      .withFaceDescriptors();
+    lastDetections = dets;
+
+    const enriched = dets.map(d => {
+      const m = findBestMatch(d.descriptor);
+      return { detection: d.detection, descriptor: d.descriptor, match: m };
+    });
+    renderNameTags(enriched);
+  } catch (e) { /* ignore transient */ }
+
+  setTimeout(runDetectionLoop, 650); // ~1.5 fps for battery/HUD
+}
+
+// ========== ADD / SAVE ==========
+let pendingFace = null; // {descriptor, photoDataUrl, box?}
+
+function showAddModal(det = null) {
+  const m = document.getElementById('add-modal');
+  m.classList.add('active');
+  document.getElementById('p-name').value = '';
+  document.getElementById('p-notes').value = '';
+  document.getElementById('p-where').value = '';
+  document.getElementById('add-status').textContent = '';
+
+  const prev = document.getElementById('thumb-preview');
+  prev.innerHTML = '';
+
+  if (det && det.descriptor) {
+    pendingFace = { descriptor: Array.from(det.descriptor), photoDataUrl: null };
+    // snapshot
+    const c = document.createElement('canvas');
+    c.width = 120; c.height = 90;
+    const ctx = c.getContext('2d');
+    const box = det.detection.box;
+    ctx.drawImage(video, box.x, box.y, box.width, box.height, 0, 0, 120, 90);
+    pendingFace.photoDataUrl = c.toDataURL('image/jpeg', 0.7);
+    const img = document.createElement('img');
+    img.src = pendingFace.photoDataUrl;
+    img.style.width = '100%';
+    prev.appendChild(img);
+  } else if (lastDetections.length) {
+    // use first
+    const d0 = lastDetections[0];
+    pendingFace = { descriptor: Array.from(d0.descriptor), photoDataUrl: null };
+    const c = document.createElement('canvas'); c.width=120;c.height=90;
+    const ctx = c.getContext('2d');
+    const b = d0.detection.box;
+    ctx.drawImage(video, b.x, b.y, b.width, b.height, 0, 0, 120, 90);
+    pendingFace.photoDataUrl = c.toDataURL('image/jpeg',0.7);
+    const img = document.createElement('img'); img.src = pendingFace.photoDataUrl; img.style.width='100%';
+    prev.appendChild(img);
+  } else {
+    pendingFace = null;
+    prev.innerHTML = '<div style="padding:30px 10px;text-align:center;font-size:11px;opacity:.5">No face detected — capture anyway</div>';
+  }
+}
+function hideAddModal() { document.getElementById('add-modal').classList.remove('active'); }
+
+function startVoiceForName() {
+  const nameInput = document.getElementById('p-name');
+  if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+    alert(t('voice_error', 'Voice not supported'));
+    return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR();
+  rec.lang = currentLocale === 'en' ? 'en-US' : currentLocale;
+  rec.onresult = e => { nameInput.value = e.results[0][0].transcript; };
+  rec.onerror = () => alert(t('voice_error'));
+  rec.start();
+  document.getElementById('add-status').textContent = t('voice_listening', 'Listening...');
+  setTimeout(() => { document.getElementById('add-status').textContent = ''; }, 3000);
+}
+
+async function saveProfile() {
+  const name = document.getElementById('p-name').value.trim();
+  if (!name) { document.getElementById('add-status').textContent = 'Name required'; return; }
+  if (profiles.length >= FREE_LIMIT && !isPro) {
+    hideAddModal();
+    document.getElementById('paywall').classList.add('active');
+    return;
+  }
+
+  const notes = document.getElementById('p-notes').value.trim();
+  const where = document.getElementById('p-where').value.trim();
+
+  let descriptor = pendingFace ? pendingFace.descriptor : null;
+  let photo = pendingFace ? pendingFace.photoDataUrl : null;
+
+  if (!descriptor && lastDetections.length) {
+    descriptor = Array.from(lastDetections[0].descriptor);
+    // also make a quick thumb
+    const c = document.createElement('canvas'); c.width=120;c.height=90;
+    const ctx=c.getContext('2d');
+    const b = lastDetections[0].detection.box;
+    ctx.drawImage(video, b.x,b.y,b.width,b.height,0,0,120,90);
+    photo = c.toDataURL('image/jpeg',0.65);
+  }
+  // Notes-only profiles have no descriptor and must never auto-match.
+
+  const profile = {
+    id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+    name, notes, metWhere: where,
+    descriptor,
+    photo: photo || '',
+    added: new Date().toISOString()
+  };
+  try { await saveProfileToDB(profile); }
+  catch (e) { document.getElementById('add-status').textContent = 'Could not save locally. Export your profiles or free storage, then try again.'; return; }
+  saveCount++;
+  localStorage.setItem('gnr_saveCount', saveCount);
+  hideAddModal();
+  document.getElementById('add-status').textContent = '';
+  // toast
+  const s = document.getElementById('status');
+  s.textContent = t('saved', 'Profile saved');
+  setTimeout(() => s.textContent = t('tagline','Ready'), 1400);
+  checkPaywallOnSave();
+}
+
+function checkPaywallOnSave() {
+  if (profiles.length >= FREE_LIMIT && !isPro) {
+    document.getElementById('paywall').classList.add('active');
+  }
+}
+
+// ========== QUICK VOICE ADD ==========
+function quickVoiceAdd() {
+  if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+    alert(t('voice_error')); return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR();
+  rec.lang = currentLocale === 'en' ? 'en-US' : currentLocale;
+  rec.onresult = async (e) => {
+    const spoken = e.results[0][0].transcript.trim();
+    if (!spoken) return;
+    if (profiles.length >= FREE_LIMIT && !isPro) { document.getElementById('paywall').classList.add('active'); return; }
+
+    let descriptor = null, photo = '';
+    if (lastDetections.length) {
+      descriptor = Array.from(lastDetections[0].descriptor);
+      const c = document.createElement('canvas'); c.width=120;c.height=90;
+      const ctx = c.getContext('2d');
+      const b = lastDetections[0].detection.box;
+      ctx.drawImage(video, b.x, b.y, b.width, b.height, 0, 0, 120, 90);
+      photo = c.toDataURL('image/jpeg', 0.65);
+    }
+    const p = {
+      id: 'qv_' + Date.now(),
+      name: spoken,
+      notes: 'Quick voice add',
+      metWhere: '',
+      descriptor,
+      photo,
+      added: new Date().toISOString()
+    };
+    try { await saveProfileToDB(p); }
+    catch (e) { statusEl.textContent = 'Could not save locally. Export your profiles or free storage, then try again.'; return; }
+    saveCount++;
+    localStorage.setItem('gnr_saveCount', saveCount);
+    const s = document.getElementById('status');
+    s.textContent = `${t('saved','Saved')}: ${spoken}`;
+    setTimeout(() => s.textContent = t('tagline'), 1600);
+    checkPaywallOnSave();
+  };
+  rec.onerror = () => alert(t('voice_error'));
+  rec.start();
+}
+
+// ========== DB VIEW ==========
+function showDB() {
+  const m = document.getElementById('db-modal');
+  m.classList.add('active');
+  renderDBList();
+}
+function hideDB() { document.getElementById('db-modal').classList.remove('active'); }
+function renderDBList() {
+  const list = document.getElementById('db-list');
+  list.innerHTML = '';
+  if (!profiles.length) {
+    list.innerHTML = `<div style="padding:20px;text-align:center;opacity:.6" data-i18n="no_profiles">No profiles yet.</div>`;
+    return;
+  }
+  profiles.slice().reverse().forEach(p => {
+    const el = document.createElement('div');
+    el.className = 'db-item';
+    el.innerHTML = `
+      <img class="db-thumb" src="${FU.escapeHTML(p.photo) || 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2736%27 height=%2736%27%3E%3Crect fill=%27%23333%27 width=%2736%27 height=%2736%27/%3E%3C/svg%27'}" />
+      <div style="flex:1">
+        <div style="font-weight:600">${FU.escapeHTML(p.name)}</div>
+        <div style="font-size:10px;opacity:.6">${FU.escapeHTML(p.metWhere)} ${FU.escapeHTML(p.notes ? '• ' + p.notes.slice(0,28) : '')}</div>
+      </div>
+      <button data-remove-profile style="background:#300;color:#f88;border:none;padding:2px 8px;border-radius:4px;font-size:10px">✕</button>
+    `;
+    el.querySelector('[data-remove-profile]').onclick = () => removeProfile(p.id, el.querySelector('button'));
+    list.appendChild(el);
+  });
+}
+async function removeProfile(id, btn) {
+  if (!confirm(t('confirm_delete', 'Delete?'))) return;
+  try { await deleteProfile(id); }
+  catch (e) { statusEl.textContent = 'Could not update local profiles. Please try again.'; return; }
+  btn.parentElement.remove();
+}
+function exportDB() {
+  const blob = new Blob([JSON.stringify(profiles, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'name-remember-profiles.json';
+  a.click();
+}
+
+// ========== PAYWALL / STRIPE ==========
+function subscribe() {
+  if (STRIPE_PK === 'YOUR_STRIPE_PUBLISHABLE_KEY' || !stripe) {
+    // demo: just unlock locally
+    isPro = true;
+    localStorage.setItem('gnr_isPro', 'true');
+    document.getElementById('paywall').classList.remove('active');
+    alert('Demo: Pro unlocked locally. Replace Stripe key for real checkout.');
+    return;
+  }
+  // real: would create checkout session server-side then redirect
+  alert('Stripe checkout would open here (configure backend /payment link). For now Pro unlocked.');
+  isPro = true;
+  localStorage.setItem('gnr_isPro', 'true');
+  document.getElementById('paywall').classList.remove('active');
+}
+
+// ========== AUTH (placeholder) ==========
+function showAuth() { document.getElementById('auth-screen').classList.add('active'); }
+function hideAuth() { document.getElementById('auth-screen').classList.remove('active'); }
+function toggleAuthMode() {
+  isSignUp = !isSignUp;
+  const btn = document.getElementById('auth-submit');
+  const tgl = document.getElementById('auth-toggle');
+  btn.textContent = isSignUp ? (localeStrings.sign_up || 'Sign Up') : (localeStrings.login || 'Sign In');
+  tgl.innerHTML = isSignUp ? `Already have account? <span>${localeStrings.login || 'Sign In'}</span>` : `Don't have account? <span>${localeStrings.sign_up || 'Sign Up'}</span>`;
+}
+async function devSkipAuth() {
+  hideAuth();
+  showApp();
+}
+function showApp() {
+  document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
+  document.getElementById('paywall').classList.remove('active');
+  document.getElementById('auth-screen').classList.remove('active');
+}
+
+// stub supabase init
+async function initSupabase() {
+  if (SUPABASE_URL !== 'YOUR_SUPABASE_URL' && window.supabase) {
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+    // auth listeners omitted for brevity in V3 placeholder
+  }
+}
+function googleLogin() { alert('Google SSO would trigger via Supabase (placeholder)'); }
+
+// ========== SETTINGS / HELP ==========
+function showSettings() {
+  const s = prompt('Settings (demo)\n1. Clear all data\n2. Export profiles\n3. Toggle Pro (dev)\nEnter 1-3');
+  if (s === '1') { if (confirm('Clear everything?')) { ['gnr_locale','gnr_saveCount','gnr_isPro','gnr_cookies','gnr_seeded'].forEach(key => localStorage.removeItem(key)); indexedDB.deleteDatabase('glass-name-remember'); location.reload(); } }
+  if (s === '2') exportDB();
+  if (s === '3') { isPro = !isPro; localStorage.setItem('gnr_isPro', isPro); alert('Pro=' + isPro); }
+}
+
+// ========== INIT ==========
+async function init() {
+  video = document.getElementById('cam');
+  overlay = document.getElementById('overlay');
+  statusEl = document.getElementById('status');
+  profileCountEl = document.getElementById('profile-count');
+
+  // Stripe
+  if (STRIPE_PK !== 'YOUR_STRIPE_PUBLISHABLE_KEY') {
+    stripe = Stripe(STRIPE_PK);
+  }
+
+  await loadLocale(currentLocale);
+  document.getElementById('lang-select').value = currentLocale;
+
+  // cookies
+  if (!localStorage.getItem('gnr_cookies')) {
+    document.getElementById('cookie-banner').classList.add('show');
+  }
+
+  // PWA
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  await openDB();
+  await loadProfiles();
+
+  await initSupabase();
+
+  // if no real keys, dev mode
+  if (SUPABASE_URL === 'YOUR_SUPABASE_URL') {
+    // skip auth, go straight
+    await startCamera();
+    await loadModels();
+  } else {
+    // show auth first (simplified)
+    showAuth();
+    document.getElementById('auth-submit').onclick = async () => {
+      // stub login
+      hideAuth();
+      await startCamera();
+      await loadModels();
+    };
+  }
+
+  // initial count
+  updateCount();
+
+  // demo seed if empty (remove in prod)
+  if (!profiles.length && localStorage.getItem('gnr_seeded') !== '1') {
+    // leave empty for clean V3
+    localStorage.setItem('gnr_seeded', '1');
+  }
+
+  // expose for debug
+  window.GNR = { profiles, loadProfiles, saveProfileToDB };
+}
+
+// cookie helpers
+function acceptCookies() {
+  localStorage.setItem('gnr_cookies', 'accepted');
+  document.getElementById('cookie-banner').classList.remove('show');
+}
+function declineCookies() {
+  localStorage.setItem('gnr_cookies', 'declined');
+  document.getElementById('cookie-banner').classList.remove('show');
+  window['ga-disable-G-0985K3ZXDR'] = true;
+}
+
+window.addEventListener('load', () => init().catch(() => { statusEl.textContent = 'Could not open local profiles. Please check browser storage permissions.'; }));
+</script>
+</body>
+</html>
+

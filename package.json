@@ -1,0 +1,12 @@
+{
+  "name": "glass-name-remember",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Face-aware name-tag HUD for smart glasses (Meta Ray-Ban), with a phone-browser demo.",
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "dependencies": {}
+}

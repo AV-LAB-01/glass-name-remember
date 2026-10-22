@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy Policy — Glass Name Remember</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0a;color:#ccc;font-family:system-ui,-apple-system,sans-serif;line-height:1.7;padding:40px 20px;max-width:720px;margin:0 auto}
+h1{color:#00D4AA;font-size:28px;margin-bottom:8px}
+h2{color:#fff;font-size:18px;margin:28px 0 8px}
+p,li{font-size:14px;margin-bottom:8px}
+ul{padding-left:20px}
+a{color:#00D4AA}
+.date{font-size:12px;opacity:0.6;margin-bottom:24px}
+</style>
+</head>
+<body>
+<h1>Privacy Policy</h1>
+<p class="date">Last updated: May 22, 2026</p>
+
+<p><strong>Glass Name Remember</strong> ("we", "us") is a client-side web application for Meta Ray-Ban smart glasses that helps you remember names and context using on-device face recognition.</p>
+
+<h2>Data We Collect</h2>
+<ul>
+<li><strong>Face descriptors &amp; photos:</strong> 128-dimensional face embeddings and optional thumbnail photos are stored <strong>only in your browser's IndexedDB</strong>. Nothing is uploaded to any server by default.</li>
+<li><strong>Usage data:</strong> Local counters (saves used), language preference, cookie consent. No personal data leaves the device unless you enable future cloud sync.</li>
+<li><strong>Auth (optional):</strong> If you provide Supabase credentials, email or Google profile may be used for authentication only. No face data is sent.</li>
+</ul>
+
+<h2>How Face Recognition Works</h2>
+<p>All detection and matching happens locally in your browser using the open-source face-api.js library. Your camera feed never leaves the device. Descriptors are compared using Euclidean distance on-device.</p>
+
+<h2>GDPR &amp; Your Rights</h2>
+<ul>
+<li><strong>Right to access:</strong> Use the "Export JSON" button in the app to download all your profiles.</li>
+<li><strong>Right to deletion:</strong> Delete individual profiles or clear all data via browser settings (Application → IndexedDB → glass-name-remember).</li>
+<li><strong>Right to object:</strong> The app works fully offline; no tracking pixels or third-party analytics unless you accept the cookie banner (Google Analytics for anonymous usage stats only).</li>
+<li><strong>Data portability:</strong> JSON export is always available.</li>
+</ul>
+
+<h2>Third Parties</h2>
+<p>Only when you explicitly configure and replace the placeholder keys:</p>
+<ul>
+<li>Supabase (auth) — see their privacy policy</li>
+<li>Stripe (payments) — see their privacy policy</li>
+<li>Google Analytics (if cookies accepted)</li>
+</ul>
+<p>Face biometrics are never shared with any third party.</p>
+
+<h2>Children's Privacy</h2>
+<p>Not intended for children under 13. We do not knowingly collect data from minors.</p>
+
+<h2>Changes</h2>
+<p>We may update this policy. Continued use after changes constitutes acceptance.</p>
+
+<p>Contact: nathanielthomaslewis@gmail.com | aeternusvita.io</p>
+</body>
+</html>

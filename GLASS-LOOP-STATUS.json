@@ -1,0 +1,16 @@
+{
+  "round": 1,
+  "tests_ok": true,
+  "tests_passed": 17,
+  "tests_failed": 0,
+  "build_ok": true,
+  "demo_ok": true,
+  "demo_path": "dist/demo.html",
+  "remaining_issues": [
+    "Phone rendering and real browser/device permissions were not tested; demo checks used Node VM stubs and static responsive CSS inspection.",
+    "Live face recognition remains dependent on external face-api.js/model availability; local model weights are absent and no network or real-face test was performed.",
+    "Auth/payment remain placeholders; their production flows were not tested.",
+    "Build preserves existing dist files, so obsolete generated assets remain until a separately authorised cleanup."
+  ],
+  "summary": "17 tests passed; build and all 6 JavaScript syntax checks passed. Fixed sub-path PWA caching, unsafe profile rendering, demo storage/controls, invalid descriptor matching, database abort handling, and profile-limit counting. Simulated demo paths passed without camera/microphone APIs; physical phone rendering remains unverified."
+}
