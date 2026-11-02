@@ -8,3 +8,7 @@
 - Added Node VM regression checks for simulated demo controls and persistence, matching, notes-only saves, transaction aborts, profile limit, local page references, and service-worker install/activation/offline handling. Uses Node built-ins only.
 - Final verification: npm test 17 passed / 0 failed; npm run build passed; node --check passed on all 6 permitted .js/.mjs files outside dist and untouched Unreal folders. Inline executable scripts also parsed successfully. Both dist entry pages and all their static local src/href targets exist; all precache assets exist and resolve under a nested path.
 - Limits: demo_ok means automated Node VM control-flow checks plus static responsive CSS inspection, not a rendered phone/browser test. No network, camera, microphone, glasses, live face-api model, real auth, payment, or deployment verification performed. Main live recognition still needs CDN code/model availability; local model weights remain absent. Superseded generated assets were retained as required.
+
+## 2026-11-02 — re-verify (claude, light pass)
+- Verified: `npm test` (node --test) -> 17/17 pass. Nothing failing; no code changes.
+- Committed hub-generated AGENTS.md / AUTOPILOT-HANDOFF.md / source-of-truth.htm / style-sheets/ that were untracked. Not pushed.

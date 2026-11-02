@@ -1,0 +1,47 @@
+{
+ "HERO": "a contact card glyph: a rounded card with a head outline and two short lines",
+ "items": [
+  {
+   "id": "ui-contact-card",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "The contact card glyph, recall state. Glanceable rose-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous rose line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, rose #F43F5E, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Name Recall P0 build, ui set."
+  },
+  {
+   "id": "ui-tags",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Tag chips: where met, interest, last talked. Glanceable rose-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous rose line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, rose #F43F5E, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Name Recall P0 build, ui set."
+  },
+  {
+   "id": "ui-add",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Add new contact glyph. Glanceable rose-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous rose line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, rose #F43F5E, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Name Recall P0 build, ui set."
+  },
+  {
+   "id": "ui-privacy",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Privacy glyph: card with a lock, stored on device. Glanceable rose-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous rose line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, rose #F43F5E, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Name Recall P0 build, ui set."
+  },
+  {
+   "id": "store-lifestyle",
+   "group": "store",
+   "w": 768,
+   "h": 1344,
+   "prompt": "Two people shaking hands at a conference, one wearing glasses. Glanceable rose-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous rose line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Full-bleed composition, palette panel #0F172A, text #FFFFFF, rose #F43F5E, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 768×1344. For the Name Recall P0 build, store set."
+  },
+  {
+   "id": "ui-search",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Voice search glyph. Glanceable rose-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous rose line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, rose #F43F5E, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Name Recall P0 build, ui set."
+  }
+ ]
+}
