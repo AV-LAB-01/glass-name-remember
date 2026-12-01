@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Glass Name Remember",
+  "description": "Real-time face recognition name tags with context notes for Meta Ray-Ban 600x600 HUD. Private on-device matching.",
+  "appearance": {
+    "theme_color": "#F43F5E",
+    "icon": {
+      "src": "icon-192.png",
+      "type": "monochrome"
+    }
+  }
+}
